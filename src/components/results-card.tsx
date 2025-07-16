@@ -1,13 +1,18 @@
 
 'use client';
 
+import { useState } from 'react';
 import type { AnalyzeMedicalImageOutput } from '@/ai/flows/analyze-medical-image';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { FileText, Lightbulb, HeartPulse, ShieldAlert, Image as ImageIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { FileText, Lightbulb, HeartPulse, ShieldAlert, Image as ImageIcon, Volume2, Loader2 } from 'lucide-react';
+import { getTextToSpeech } from '@/app/actions';
+import { useToast } from "@/hooks/use-toast";
+
 
 interface ResultsCardProps {
     result: AnalyzeMedicalImageOutput;
@@ -35,13 +40,63 @@ const Section: React.FC<{ icon: React.ElementType, title: string, children: Reac
 );
 
 export function ResultsCard({ result }: ResultsCardProps) {
+    const [audioUrl, setAudioUrl] = useState<string | null>(null);
+    const [isAudioLoading, setIsAudioLoading] = useState(false);
+    const { toast } = useToast();
+
+    const handleReadAloud = async () => {
+        setIsAudioLoading(true);
+        setAudioUrl(null);
+        try {
+            const textToRead = `
+                Analyse de l'image: ${result.analyse_image}.
+                Diagnostic provisoire: ${result.diagnostic_provisoire}.
+                Niveau de confiance: ${result.niveau_confiance}.
+                Niveau d'urgence: ${result.urgence}.
+                Recommandations: ${result.recommandations.join(', ')}.
+            `;
+            const audioResult = await getTextToSpeech(textToRead);
+            setAudioUrl(audioResult.media);
+        } catch (error) {
+            console.error(error);
+            toast({
+                title: "Erreur audio",
+                description: "Impossible de générer la lecture audio. Veuillez réessayer.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsAudioLoading(false);
+        }
+    };
+
     return (
         <Card className="w-full max-w-2xl animate-in fade-in-50">
-            <CardHeader>
-                <CardTitle className="font-headline">Résultats de l'Analyse</CardTitle>
-                <CardDescription>Voici l'analyse provisoire générée par l'IA.</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between">
+                <div>
+                    <CardTitle className="font-headline">Résultats de l'Analyse</CardTitle>
+                    <CardDescription>Voici l'analyse provisoire générée par l'IA.</CardDescription>
+                </div>
+                 <Button onClick={handleReadAloud} disabled={isAudioLoading} size="sm" variant="outline">
+                    {isAudioLoading ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                        <Volume2 className="w-4 h-4 mr-2" />
+                    )}
+                    Lire à haute voix
+                </Button>
             </CardHeader>
             <CardContent className="space-y-6">
+
+                {audioUrl && (
+                    <div className="p-2 -my-2">
+                        <audio controls autoPlay className="w-full">
+                            <source src={audioUrl} type="audio/wav" />
+                            Votre navigateur ne supporte pas l'élément audio.
+                        </audio>
+                    </div>
+                )}
+
+
                 <Section icon={FileText} title="Analyse de l'image">
                     <p>{result.analyse_image}</p>
                 </Section>
