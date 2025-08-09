@@ -17,16 +17,13 @@ const cleanData = (data: any) => {
 
 const AnalyzeMedicalImageInputSchema = z.object({
   photoDataUri: z.string(),
+  nom: z.string().optional(),
   age: z.number().optional(),
   sex: z.string().optional(),
-  weight: z.number().optional(),
-  height: z.number().optional(),
-  bmi: z.number().optional(),
-  bloodPressure: z.string().optional(),
-  bloodSugar: z.number().optional(),
+  langue: z.string().optional(),
   symptoms: z.string().optional(),
   familyHistory: z.string().optional(),
-  physicalActivity: z.string().optional(),
+  audio_output: z.boolean().optional(),
 });
 
 
@@ -34,6 +31,19 @@ export async function getAnalysis(data: AnalyzeMedicalImageInput): Promise<Analy
   try {
     const validatedData = AnalyzeMedicalImageInputSchema.parse(cleanData(data));
     const result = await analyzeMedicalImage(validatedData);
+
+    if (validatedData.audio_output && !result.reponse_audio_url) {
+        const textToRead = `
+            Observations de l'image: ${result.observations_image.map(o => `${o.description} à ${o.localisation}`).join('. ')}.
+            Corrélation avec les symptômes: ${result.correlation_symptomes_images}.
+            Hypothèses médicales: ${result.hypotheses_medicales.join(', ')}.
+            Examens complémentaires: ${result.examens_complementaires.join(', ')}.
+            Options thérapeutiques: ${result.options_therapeutiques.join(', ')}.
+        `;
+        const audioResult = await textToSpeech(textToRead);
+        result.reponse_audio_url = audioResult.media;
+    }
+
     return result;
   } catch (error) {
     if (error instanceof z.ZodError) {

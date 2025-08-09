@@ -23,16 +23,12 @@ import { ResultsCard } from '@/components/results-card';
 
 const FormSchema = z.object({
   photo: z.custom<File>(val => val instanceof File, 'Veuillez télécharger une image.'),
+  nom: z.string().optional(),
   age: z.coerce.number().positive().optional().or(z.literal('')),
   sex: z.string().optional(),
-  weight: z.coerce.number().positive().optional().or(z.literal('')),
-  height: z.coerce.number().positive().optional().or(z.literal('')),
-  bmi: z.coerce.number().positive().optional().or(z.literal('')),
-  bloodPressure: z.string().optional(),
-  bloodSugar: z.coerce.number().positive().optional().or(z.literal('')),
+  langue: z.string().optional(),
   symptoms: z.string().optional(),
   familyHistory: z.string().optional(),
-  physicalActivity: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof FormSchema>;
@@ -58,14 +54,10 @@ export default function MediVisionApp() {
         defaultValues: {
             symptoms: '',
             familyHistory: '',
+            nom: '',
             age: '',
             sex: '',
-            weight: '',
-            height: '',
-            bmi: '',
-            bloodPressure: '',
-            bloodSugar: '',
-            physicalActivity: '',
+            langue: 'fr',
         },
     });
 
@@ -89,13 +81,14 @@ export default function MediVisionApp() {
             const photoDataUri = await fileToDataUri(data.photo);
             
             const analysisInput: AnalyzeMedicalImageInput = {
-                ...data,
                 photoDataUri,
+                nom: data.nom,
                 age: data.age ? Number(data.age) : undefined,
-                weight: data.weight ? Number(data.weight) : undefined,
-                height: data.height ? Number(data.height) : undefined,
-                bmi: data.bmi ? Number(data.bmi) : undefined,
-                bloodSugar: data.bloodSugar ? Number(data.bloodSugar) : undefined,
+                sex: data.sex,
+                langue: data.langue,
+                symptoms: data.symptoms,
+                familyHistory: data.familyHistory,
+                audio_output: true,
             };
             
             const result = await getAnalysis(analysisInput);
@@ -158,29 +151,17 @@ export default function MediVisionApp() {
                             <h3 className="pt-4 text-lg font-semibold border-t font-headline">Données Cliniques (Optionnel)</h3>
                             
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <FormField control={form.control} name="nom" render={({ field }) => (
+                                    <FormItem><FormLabel>Nom</FormLabel><FormControl><Input placeholder="Jean Dupont" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
                                 <FormField control={form.control} name="age" render={({ field }) => (
                                     <FormItem><FormLabel>Âge</FormLabel><FormControl><Input type="number" placeholder="46" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField control={form.control} name="sex" render={({ field }) => (
                                     <FormItem><FormLabel>Sexe</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner le sexe" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Homme">Homme</SelectItem><SelectItem value="Femme">Femme</SelectItem><SelectItem value="Autre">Autre</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                                 )} />
-                                <FormField control={form.control} name="weight" render={({ field }) => (
-                                    <FormItem><FormLabel>Poids (kg)</FormLabel><FormControl><Input type="number" placeholder="80" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="height" render={({ field }) => (
-                                    <FormItem><FormLabel>Taille (cm)</FormLabel><FormControl><Input type="number" placeholder="175" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="bmi" render={({ field }) => (
-                                    <FormItem><FormLabel>IMC</FormLabel><FormControl><Input type="number" placeholder="26.1" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="bloodPressure" render={({ field }) => (
-                                    <FormItem><FormLabel>Tension artérielle</FormLabel><FormControl><Input placeholder="140/90" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="bloodSugar" render={({ field }) => (
-                                    <FormItem><FormLabel>Glycémie (mg/dL)</FormLabel><FormControl><Input type="number" placeholder="145" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="physicalActivity" render={({ field }) => (
-                                    <FormItem><FormLabel>Activité physique</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner le niveau" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Faible">Faible</SelectItem><SelectItem value="Modérée">Modérée</SelectItem><SelectItem value="Élevée">Élevée</SelectItem></SelectContent></Select><FormMessage /></FormItem>
+                                <FormField control={form.control} name="langue" render={({ field }) => (
+                                    <FormItem><FormLabel>Langue</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner la langue" /></SelectTrigger></FormControl><SelectContent><SelectItem value="fr">Français</SelectItem><SelectItem value="en">English</SelectItem><SelectItem value="es">Español</SelectItem><SelectItem value="pt">Português</SelectItem><SelectItem value="ar">العربية</SelectItem><SelectItem value="zh">中文</SelectItem></SelectContent></Select><FormMessage /></FormItem>
                                 )} />
                             </div>
 

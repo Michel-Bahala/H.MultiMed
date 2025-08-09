@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { FileText, Lightbulb, HeartPulse, ShieldAlert, Image as ImageIcon, Volume2, Loader2 } from 'lucide-react';
+import { FileText, Lightbulb, Stethoscope, ShieldAlert, Image as ImageIcon, Volume2, Loader2, Microscope, FlaskConical, Pill } from 'lucide-react';
 import { getTextToSpeech } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 
@@ -18,15 +18,11 @@ interface ResultsCardProps {
     result: AnalyzeMedicalImageOutput;
 }
 
-const getBadgeVariant = (level: string): "default" | "secondary" | "destructive" => {
-    const lowerLevel = level.toLowerCase();
-    if (lowerLevel.includes('élevé') || lowerLevel.includes('urgent') || lowerLevel.includes('non critique')) {
-        return lowerLevel.includes('non critique') ? 'default' : 'destructive';
-    }
-    if (lowerLevel.includes('moyen') || lowerLevel.includes('à surveiller')) {
-        return 'secondary';
-    }
-    return 'default';
+const getConfidenceVariant = (confidence: string): "default" | "secondary" | "destructive" => {
+    const value = parseInt(confidence, 10);
+    if (value >= 80) return "default";
+    if (value >= 50) return "secondary";
+    return "destructive";
 };
 
 const Section: React.FC<{ icon: React.ElementType, title: string, children: React.ReactNode }> = ({ icon: Icon, title, children }) => (
@@ -40,20 +36,28 @@ const Section: React.FC<{ icon: React.ElementType, title: string, children: Reac
 );
 
 export function ResultsCard({ result }: ResultsCardProps) {
-    const [audioUrl, setAudioUrl] = useState<string | null>(null);
+    const [audioUrl, setAudioUrl] = useState<string | null>(result.reponse_audio_url || null);
     const [isAudioLoading, setIsAudioLoading] = useState(false);
     const { toast } = useToast();
 
     const handleReadAloud = async () => {
+        if(audioUrl) {
+            const audio = document.getElementById('audio-player') as HTMLAudioElement;
+            if (audio) {
+                audio.play();
+            }
+            return;
+        }
+
         setIsAudioLoading(true);
         setAudioUrl(null);
         try {
             const textToRead = `
-                Analyse de l'image: ${result.analyse_image}.
-                Diagnostic provisoire: ${result.diagnostic_provisoire}.
-                Niveau de confiance: ${result.niveau_confiance}.
-                Niveau d'urgence: ${result.urgence}.
-                Recommandations: ${result.recommandations.join(', ')}.
+                Observations de l'image: ${result.observations_image.map(o => `${o.description} à ${o.localisation}`).join('. ')}.
+                Corrélation avec les symptômes: ${result.correlation_symptomes_images}.
+                Hypothèses médicales: ${result.hypotheses_medicales.join(', ')}.
+                Examens complémentaires: ${result.examens_complementaires.join(', ')}.
+                Options thérapeutiques: ${result.options_therapeutiques.join(', ')}.
             `;
             const audioResult = await getTextToSpeech(textToRead);
             setAudioUrl(audioResult.media);
@@ -74,7 +78,7 @@ export function ResultsCard({ result }: ResultsCardProps) {
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
                     <CardTitle className="font-headline">Résultats de l'Analyse</CardTitle>
-                    <CardDescription>Voici l'analyse provisoire générée par l'IA.</CardDescription>
+                    <CardDescription>Analyse pour: {result.nom}, {result.age} ans</CardDescription>
                 </div>
                  <Button onClick={handleReadAloud} disabled={isAudioLoading} size="sm" variant="outline">
                     {isAudioLoading ? (
@@ -89,59 +93,74 @@ export function ResultsCard({ result }: ResultsCardProps) {
 
                 {audioUrl && (
                     <div className="p-2 -my-2">
-                        <audio controls autoPlay className="w-full">
+                        <audio id="audio-player" controls autoPlay className="w-full">
                             <source src={audioUrl} type="audio/wav" />
                             Votre navigateur ne supporte pas l'élément audio.
                         </audio>
                     </div>
                 )}
 
-
-                <Section icon={FileText} title="Analyse de l'image">
-                    <p>{result.analyse_image}</p>
+                <Section icon={Microscope} title="Observations sur l'image">
+                    <ul className="space-y-2">
+                        {result.observations_image.map((obs, index) => (
+                           <li key={index} className="p-3 rounded-md bg-muted/50">
+                                <p className="font-semibold">{obs.description}</p>
+                                <p className="text-xs">Localisation: {obs.localisation}</p>
+                                <Badge variant={getConfidenceVariant(obs.niveau_confiance)} className="mt-1">
+                                    Confiance: {obs.niveau_confiance}
+                                </Badge>
+                           </li>
+                        ))}
+                    </ul>
                 </Section>
 
                 <Separator />
-                
-                <div className="p-4 space-y-4 rounded-lg bg-muted/50">
-                    <h3 className="text-lg font-semibold text-center font-headline">Diagnostic Provisoire</h3>
-                    <p className="text-2xl font-bold text-center text-primary">{result.diagnostic_provisoire}</p>
-                    <div className="flex justify-center gap-4">
-                        <Badge variant={getBadgeVariant(result.niveau_confiance)}>Confiance: {result.niveau_confiance}</Badge>
-                        <Badge variant={getBadgeVariant(result.urgence)}>Urgence: {result.urgence}</Badge>
-                    </div>
-                </div>
 
-                <Section icon={Lightbulb} title="Recommandations">
+                <Section icon={Stethoscope} title="Corrélation symptômes & image">
+                    <p>{result.correlation_symptomes_images}</p>
+                </Section>
+                
+                <Separator />
+                
+                <Section icon={FileText} title="Hypothèses médicales (Diagnostics différentiels)">
                     <ul className="pl-5 space-y-2 list-disc">
-                        {result.recommandations.map((rec, index) => (
+                        {result.hypotheses_medicales.map((rec, index) => (
                             <li key={index}>{rec}</li>
                         ))}
                     </ul>
                 </Section>
-                
-                {result.image_reference_fiable && (
-                    <>
-                        <Separator />
-                        <Section icon={ImageIcon} title="Image de référence fiable">
-                             <div className="relative w-full overflow-hidden border rounded-lg aspect-video">
-                                <Image
-                                    src={result.image_reference_fiable}
-                                    alt="Image de référence médicale"
-                                    layout="fill"
-                                    objectFit="contain"
-                                    className="bg-white"
-                                />
-                            </div>
-                        </Section>
-                    </>
-                )}
 
+                <Section icon={FlaskConical} title="Examens complémentaires suggérés">
+                    <ul className="pl-5 space-y-2 list-disc">
+                        {result.examens_complementaires.map((rec, index) => (
+                            <li key={index}>{rec}</li>
+                        ))}
+                    </ul>
+                </Section>
+
+                <Section icon={Pill} title="Options thérapeutiques possibles">
+                     <ul className="pl-5 space-y-2 list-disc">
+                        {result.options_therapeutiques.map((rec, index) => (
+                            <li key={index}>{rec}</li>
+                        ))}
+                    </ul>
+                </Section>
+
+                {result.medicaments_contraindiques && result.medicaments_contraindiques.length > 0 && (
+                     <Section icon={ShieldAlert} title="Contre-indications connues">
+                        <ul className="pl-5 space-y-2 list-disc text-destructive">
+                            {result.medicaments_contraindiques.map((rec, index) => (
+                                <li key={index}>{rec}</li>
+                            ))}
+                        </ul>
+                    </Section>
+                )}
+                
                 <Alert variant="destructive" className="mt-6">
                     <ShieldAlert className="w-4 h-4" />
-                    <AlertTitle>Message de sécurité</AlertTitle>
+                    <AlertTitle>Avertissement</AlertTitle>
                     <AlertDescription>
-                        {result.message_de_securite}
+                        {result.avertissement}
                     </AlertDescription>
                 </Alert>
             </CardContent>
