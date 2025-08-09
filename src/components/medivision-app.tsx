@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { AnalyzeMedicalImageInput, AnalyzeMedicalImageOutput } from '@/ai/flows/analyze-medical-image';
 import { getAnalysis } from '@/app/actions';
 
-import { UploadCloud, Loader2, FileHeart, RefreshCcw } from 'lucide-react';
+import { UploadCloud, Loader2, FileHeart, RefreshCcw, Hospital } from 'lucide-react';
 import { ResultsCard } from '@/components/results-card';
 
 const FormSchema = z.object({
@@ -79,6 +79,32 @@ export default function MediVisionApp() {
         setImagePreview(null);
         form.reset();
     };
+
+    const handleFindHospital = () => {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    const mapsUrl = `https://www.google.com/maps/search/hospital/@${latitude},${longitude},15z`;
+                    window.open(mapsUrl, '_blank');
+                },
+                (error) => {
+                    console.error("Error getting location: ", error);
+                    toast({
+                        title: "Erreur de géolocalisation",
+                        description: "Impossible d'obtenir votre position. Veuillez autoriser l'accès à votre localisation.",
+                        variant: "destructive",
+                    });
+                }
+            );
+        } else {
+            toast({
+                title: "Géolocalisation non supportée",
+                description: "Votre navigateur ne supporte pas la géolocalisation.",
+                variant: "destructive",
+            });
+        }
+    };
     
     async function onSubmit(data: FormValues) {
         if (!data.photo && !data.symptoms) {
@@ -128,8 +154,16 @@ export default function MediVisionApp() {
             {showForm ? (
                  <Card>
                     <CardHeader>
-                        <CardTitle>Nouvelle Analyse</CardTitle>
-                        <CardDescription>Téléchargez une image médicale ou remplissez les informations cliniques.</CardDescription>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <CardTitle>Nouvelle Analyse</CardTitle>
+                                <CardDescription>Téléchargez une image médicale ou remplissez les informations cliniques.</CardDescription>
+                            </div>
+                            <Button onClick={handleFindHospital} variant="outline">
+                                <Hospital className="w-4 h-4 mr-2" />
+                                Trouver un hôpital
+                            </Button>
+                        </div>
                     </CardHeader>
                     <CardContent>
                         <Form {...form}>
@@ -218,3 +252,5 @@ export default function MediVisionApp() {
         </div>
     );
 }
+
+    
