@@ -1,6 +1,6 @@
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, getDocs, query, orderBy } from 'firebase/firestore';
 import type { AnalyzeMedicalImageOutput } from '@/ai/flows/analyze-medical-image';
 
 export async function saveAnalysis(analysisData: Omit<AnalyzeMedicalImageOutput, 'patient_id' | 'horodatage'>): Promise<{ patient_id: string; horodatage: string }> {
@@ -20,4 +20,19 @@ export async function saveAnalysis(analysisData: Omit<AnalyzeMedicalImageOutput,
     console.error("Error adding document: ", error);
     throw new Error("Could not save analysis to the database.");
   }
+}
+
+export async function getAnalyses() {
+    try {
+        const q = query(collection(db, "patients"), orderBy("horodatage", "desc"));
+        const querySnapshot = await getDocs(q);
+        const analyses: any[] = [];
+        querySnapshot.forEach((doc) => {
+            analyses.push({ id: doc.id, ...doc.data() });
+        });
+        return analyses;
+    } catch (error) {
+        console.error("Error getting documents: ", error);
+        throw new Error("Could not get analyses from the database.");
+    }
 }

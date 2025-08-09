@@ -81,7 +81,7 @@ export default function MediVisionApp() {
     };
     
     async function onSubmit(data: FormValues) {
-        if (!data.photo && !data.symptoms && !data.familyHistory) {
+        if (!data.photo && !data.symptoms) {
             toast({
                 title: "Informations manquantes",
                 description: "Veuillez télécharger une image ou décrire les symptômes.",
@@ -188,7 +188,7 @@ export default function MediVisionApp() {
                                     <FormItem><FormLabel>Symptômes rapportés</FormLabel><FormControl><Textarea placeholder="ex: soif excessive, vision floue" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField control={form.control} name="familyHistory" render={({ field }) => (
-                                    <FormItem><FormLabel>Antécédents familiaux</FormLabel><FormControl><Textarea placeholder="ex: diabète de type 2" {...field} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Antécédents familiaux (Optionnel)</FormLabel><FormControl><Textarea placeholder="ex: diabète de type 2" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
 
                                 <Button type="submit" size="lg" className="w-full" disabled={isLoading}>

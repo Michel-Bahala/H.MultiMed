@@ -3,7 +3,7 @@
 
 import { analyzeMedicalImage, type AnalyzeMedicalImageInput, type AnalyzeMedicalImageOutput } from '@/ai/flows/analyze-medical-image';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/text-to-speech';
-import { saveAnalysis } from '@/services/patient-service';
+import { saveAnalysis, getAnalyses } from '@/services/patient-service';
 import {z} from 'zod';
 
 const cleanData = (data: any) => {
@@ -70,5 +70,16 @@ export async function getTextToSpeech(text: string): Promise<TextToSpeechOutput>
     } catch (error) {
         console.error('Error generating audio:', error);
         throw new Error('Failed to generate audio.');
+    }
+}
+
+
+export async function getPatientHistory() {
+    try {
+        const history = await getAnalyses();
+        return history;
+    } catch (error) {
+        console.error('Error fetching patient history:', error);
+        throw new Error('Failed to fetch patient history.');
     }
 }
