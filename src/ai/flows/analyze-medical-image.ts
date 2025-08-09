@@ -28,14 +28,14 @@ const AnalyzeMedicalImageInputSchema = z.object({
 export type AnalyzeMedicalImageInput = z.infer<typeof AnalyzeMedicalImageInputSchema>;
 
 const AnalyzeMedicalImageOutputSchema = z.object({
-    patient_id: z.string().describe("Unique patient identifier."),
-    horodatage: z.string().describe("Timestamp in ISO 8601 format."),
+    patient_id: z.string().describe("Unique patient identifier.").optional(),
+    horodatage: z.string().describe("Timestamp in ISO 8601 format.").optional(),
     nom: z.string().describe("Patient's name."),
     age: z.string().describe("Patient's age."),
     sexe: z.string().describe("Patient's sex (M/F)."),
     langue: z.string().describe("Detected language."),
-    symptomes: z.array(z.string()).describe("List of symptoms."),
-    image_url: z.string().describe("Link or path to the image."),
+    symptomes: z.array(z.string()).describe("List of symptoms.").optional(),
+    image_url: z.string().describe("Link or path to the image.").optional(),
     observations_image: z.array(z.object({
         description: z.string(),
         localisation: z.string(),
@@ -45,9 +45,9 @@ const AnalyzeMedicalImageOutputSchema = z.object({
     hypotheses_medicales: z.array(z.string()).describe("List of medical hypotheses with ICD-10 codes."),
     examens_complementaires: z.array(z.string()).describe("Recommended complementary exams."),
     options_therapeutiques: z.array(z.string()).describe("Possible therapeutic options (DCI name)."),
-    medicaments_contraindiques: z.array(z.string()).describe("Known contraindications."),
+    medicaments_contraindiques: z.array(z.string()).describe("Known contraindications.").optional(),
     avertissement: z.string().describe("Warning message."),
-    reponse_audio_url: z.string().describe("URL to the generated audio file."),
+    reponse_audio_url: z.string().describe("URL to the generated audio file.").optional(),
 });
 export type AnalyzeMedicalImageOutput = z.infer<typeof AnalyzeMedicalImageOutputSchema>;
 
@@ -59,28 +59,7 @@ const analyzeMedicalImagePrompt = ai.definePrompt({
   name: 'analyzeMedicalImagePrompt',
   input: {schema: AnalyzeMedicalImageInputSchema},
   output: {schema: AnalyzeMedicalImageOutputSchema},
-  prompt: `Tu es un assistant médical intelligent, multimodal et multilingue.
-Rôle :
-- Tu aides les professionnels de santé à analyser les images médicales (radiographies, IRM, photos dermatologiques).
-- Tu interprètes les symptômes décrits et les croises avec les observations visuelles.
-- Tu fournis uniquement un avis médical préliminaire, jamais un diagnostic définitif ni une prescription sans validation médicale.
-
-Instructions générales :
-1. Détecte automatiquement la langue d’entrée (au moins français, anglais, espagnol, portugais, arabe, chinois).
-2. Réponds dans la même langue que la demande.
-3. Fournis les résultats à la fois en texte et en audio synthétisé (TTS) si demandé.
-4. Respecte la confidentialité des données médicales (RGPD, HIPAA).
-
-Analyse demandée :
-1. Identifier et décrire les anomalies visibles sur l'image, avec :
-   - description précise
-   - localisation anatomique
-   - niveau de confiance (%)
-2. Croiser avec les symptômes et antécédents pour établir une corrélation.
-3. Fournir une liste de diagnostics différentiels avec codes CIM-10.
-4. Proposer des examens complémentaires si nécessaires.
-5. Suggérer des options thérapeutiques ou médicaments possibles (nom DCI) avec contre-indications connues.
-6. Ajouter un avertissement : "Ces informations sont fournies à titre indicatif et nécessitent validation par un médecin."
+  prompt: `Tu es un assistant médical intelligent. Ton rôle est d'analyser une image médicale et les informations du patient pour fournir un avis préliminaire.
 
 Données d'entrée:
 - Nom: {{nom}}
@@ -90,13 +69,17 @@ Données d'entrée:
 - Symptômes rapportés : {{symptoms}}
 - Antécédents familiaux : {{familyHistory}}
 - Image: {{media url=photoDataUri}}
-- Sortie audio demandée: {{audio_output}}
 
-Règles :
-- Si l'image est floue ou les données insuffisantes, demander plus d'informations avant de répondre.
-- Ne jamais recommander de traitement illégal ou dangereux.
-- Toujours répondre avec un ton clair, professionnel et rassurant.
-- Générer un fichier audio (voix naturelle) lisant la réponse dans la langue détectée si "audio_output": true.
+Analyse demandée :
+1.  **Observations sur l'image**: Décris les anomalies visibles (description, localisation, confiance).
+2.  **Corrélation**: Fais le lien entre les symptômes et les observations de l'image.
+3.  **Hypothèses**: Liste les diagnostics différentiels (avec codes CIM-10).
+4.  **Examens**: Propose des examens complémentaires.
+5.  **Thérapies**: Suggère des options thérapeutiques (nom DCI).
+6.  **Contre-indications**: Liste les médicaments contre-indiqués connus.
+7.  **Avertissement**: Inclus toujours : "Ces informations sont fournies à titre indicatif et nécessitent validation par un médecin."
+
+Réponds dans la même langue que la demande. Sois clair, professionnel et rassurant.
 `,safetySettings: [
     {
       category: 'HARM_CATEGORY_HATE_SPEECH',

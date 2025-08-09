@@ -25,15 +25,18 @@ const getConfidenceVariant = (confidence: string): "default" | "secondary" | "de
     return "destructive";
 };
 
-const Section: React.FC<{ icon: React.ElementType, title: string, children: React.ReactNode }> = ({ icon: Icon, title, children }) => (
-    <div className="flex items-start gap-4">
-        <Icon className="flex-shrink-0 w-5 h-5 mt-1 text-primary" />
-        <div className="flex-1">
-            <h3 className="font-semibold text-md">{title}</h3>
-            <div className="mt-1 text-sm text-muted-foreground">{children}</div>
+const Section: React.FC<{ icon: React.ElementType, title: string, children: React.ReactNode, hidden?: boolean }> = ({ icon: Icon, title, children, hidden }) => {
+    if (hidden) return null;
+    return (
+        <div className="flex items-start gap-4">
+            <Icon className="flex-shrink-0 w-5 h-5 mt-1 text-primary" />
+            <div className="flex-1">
+                <h3 className="font-semibold text-md">{title}</h3>
+                <div className="mt-1 text-sm text-muted-foreground">{children}</div>
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 export function ResultsCard({ result }: ResultsCardProps) {
     const [audioUrl, setAudioUrl] = useState<string | null>(result.reponse_audio_url || null);
@@ -146,15 +149,13 @@ export function ResultsCard({ result }: ResultsCardProps) {
                     </ul>
                 </Section>
 
-                {result.medicaments_contraindiques && result.medicaments_contraindiques.length > 0 && (
-                     <Section icon={ShieldAlert} title="Contre-indications connues">
-                        <ul className="pl-5 space-y-2 list-disc text-destructive">
-                            {result.medicaments_contraindiques.map((rec, index) => (
-                                <li key={index}>{rec}</li>
-                            ))}
-                        </ul>
-                    </Section>
-                )}
+                <Section icon={ShieldAlert} title="Contre-indications connues" hidden={!result.medicaments_contraindiques || result.medicaments_contraindiques.length === 0}>
+                    <ul className="pl-5 space-y-2 list-disc text-destructive">
+                        {result.medicaments_contraindiques?.map((rec, index) => (
+                            <li key={index}>{rec}</li>
+                        ))}
+                    </ul>
+                </Section>
                 
                 <Alert variant="destructive" className="mt-6">
                     <ShieldAlert className="w-4 h-4" />
