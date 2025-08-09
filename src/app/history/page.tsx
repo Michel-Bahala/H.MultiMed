@@ -114,7 +114,7 @@ function PatientHistoryPage() {
                                     <TableBody>
                                         {history.map((item) => (
                                             <TableRow key={item.id}>
-                                                <TableCell>{item.horodatage ? format(new Date(item.horodatage.seconds * 1000), 'd MMM yyyy, HH:mm', { locale: fr }) : 'N/A'}</TableCell>
+                                                <TableCell>{item.horodatage?.seconds ? format(new Date(item.horodatage.seconds * 1000), 'd MMM yyyy, HH:mm', { locale: fr }) : 'N/A'}</TableCell>
                                                 <TableCell>{item.nom || 'N/A'}</TableCell>
                                                 <TableCell>{item.age || 'N/A'}</TableCell>
                                                 <TableCell>{item.sexe || 'N/A'}</TableCell>
