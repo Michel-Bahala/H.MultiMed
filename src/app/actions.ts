@@ -3,6 +3,7 @@
 
 import { analyzeMedicalImage, type AnalyzeMedicalImageInput, type AnalyzeMedicalImageOutput } from '@/ai/flows/analyze-medical-image';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/text-to-speech';
+import { saveAnalysis } from '@/services/patient-service';
 import {z} from 'zod';
 
 const cleanData = (data: any) => {
@@ -31,6 +32,10 @@ export async function getAnalysis(data: AnalyzeMedicalImageInput): Promise<Analy
   try {
     const validatedData = AnalyzeMedicalImageInputSchema.parse(cleanData(data));
     const result = await analyzeMedicalImage(validatedData);
+
+    const { patient_id, horodatage } = await saveAnalysis(result);
+    result.patient_id = patient_id;
+    result.horodatage = horodatage;
 
     if (validatedData.audio_output && !result.reponse_audio_url) {
         const textToRead = `

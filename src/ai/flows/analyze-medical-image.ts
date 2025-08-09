@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -58,8 +59,17 @@ export async function analyzeMedicalImage(input: AnalyzeMedicalImageInput): Prom
 const analyzeMedicalImagePrompt = ai.definePrompt({
   name: 'analyzeMedicalImagePrompt',
   input: {schema: AnalyzeMedicalImageInputSchema},
-  output: {schema: AnalyzeMedicalImageOutputSchema},
-  prompt: `Tu es un assistant médical intelligent. Ton rôle est d'analyser une image médicale et les informations du patient pour fournir un avis préliminaire.
+  output: {schema: AnalyzeMedicalImageOutputSchema.omit({ patient_id: true, horodatage: true, image_url: true, reponse_audio_url: true })},
+  prompt: `Tu es un assistant médical intelligent, multimodal et multilingue.
+Rôle :
+- Tu aides les professionnels de santé à analyser les images médicales (radiographies, IRM, photos dermatologiques).
+- Tu interprètes les symptômes décrits et les croises avec les observations visuelles.
+- Tu fournis uniquement un avis médical préliminaire, jamais un diagnostic définitif ni une prescription sans validation médicale.
+
+Instructions générales :
+1. Détecte automatiquement la langue d’entrée (français, anglais, espagnol, portugais, arabe, chinois).
+2. Réponds dans la même langue que la demande.
+3. Respecte la confidentialité des données médicales (RGPD, HIPAA).
 
 Données d'entrée:
 - Nom: {{nom}}
@@ -80,6 +90,7 @@ Analyse demandée :
 7.  **Avertissement**: Inclus toujours : "Ces informations sont fournies à titre indicatif et nécessitent validation par un médecin."
 
 Réponds dans la même langue que la demande. Sois clair, professionnel et rassurant.
+Si l'image est floue ou les données insuffisantes, demande plus d'informations avant de répondre.
 `,safetySettings: [
     {
       category: 'HARM_CATEGORY_HATE_SPEECH',
@@ -106,8 +117,16 @@ const analyzeMedicalImageFlow = ai.defineFlow(
     inputSchema: AnalyzeMedicalImageInputSchema,
     outputSchema: AnalyzeMedicalImageOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await analyzeMedicalImagePrompt(input);
-    return output!;
+    return {
+        ...output!,
+        nom: input.nom || '',
+        age: input.age?.toString() || '',
+        sexe: input.sex || '',
+        langue: input.langue || 'fr',
+        symptomes: input.symptoms?.split(',').map(s => s.trim()) || [],
+        image_url: '', // Will be handled by the client
+    };
   }
 );
