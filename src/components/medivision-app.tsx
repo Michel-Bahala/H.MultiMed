@@ -18,11 +18,11 @@ import { useToast } from "@/hooks/use-toast";
 import type { AnalyzeMedicalImageInput, AnalyzeMedicalImageOutput } from '@/ai/flows/analyze-medical-image';
 import { getAnalysis } from '@/app/actions';
 
-import { UploadCloud, Loader2, FileHeart } from 'lucide-react';
+import { UploadCloud, Loader2, FileHeart, RefreshCcw } from 'lucide-react';
 import { ResultsCard } from '@/components/results-card';
 
 const FormSchema = z.object({
-  photo: z.custom<File>(val => val instanceof File, 'Veuillez télécharger une image.'),
+  photo: z.custom<File>(val => val instanceof File, 'Veuillez télécharger une image.').optional(),
   nom: z.string().optional(),
   age: z.coerce.number().positive().optional().or(z.literal('')),
   sex: z.string().optional(),
@@ -72,13 +72,29 @@ export default function MediVisionApp() {
             reader.readAsDataURL(file);
         }
     };
+
+    const handleNewAnalysis = () => {
+        setAnalysisResult(null);
+        setIsLoading(false);
+        setImagePreview(null);
+        form.reset();
+    };
     
     async function onSubmit(data: FormValues) {
+        if (!data.photo && !data.symptoms && !data.familyHistory) {
+            toast({
+                title: "Informations manquantes",
+                description: "Veuillez télécharger une image ou décrire les symptômes.",
+                variant: "destructive",
+            });
+            return;
+        }
+
         setIsLoading(true);
         setAnalysisResult(null);
         
         try {
-            const photoDataUri = await fileToDataUri(data.photo);
+            const photoDataUri = data.photo ? await fileToDataUri(data.photo) : undefined;
             
             const analysisInput: AnalyzeMedicalImageInput = {
                 photoDataUri,
@@ -105,96 +121,110 @@ export default function MediVisionApp() {
         }
     }
 
+    const showForm = !isLoading && !analysisResult;
+
     return (
-        <div className="container grid max-w-7xl gap-12 px-4 py-8 md:grid-cols-2">
-            <Card className="self-start">
-                <CardHeader>
-                    <CardTitle className="font-headline">Soumettre une analyse</CardTitle>
-                    <CardDescription>Téléchargez une image médicale et remplissez les informations cliniques.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                            <FormField
-                                control={form.control}
-                                name="photo"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Image Médicale</FormLabel>
-                                        <FormControl>
-                                            <div
-                                                className="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted"
-                                                onClick={() => fileInputRef.current?.click()}
-                                            >
-                                                <Input
-                                                    type="file"
-                                                    className="hidden"
-                                                    ref={fileInputRef}
-                                                    onChange={handleFileChange}
-                                                    accept="image/png, image/jpeg, image/webp"
-                                                />
-                                                {imagePreview ? (
-                                                    <Image src={imagePreview} alt="Aperçu de l'image" width={200} height={200} className="object-contain rounded-md" />
-                                                ) : (
-                                                    <div className="text-center">
-                                                        <UploadCloud className="w-10 h-10 mx-auto text-muted-foreground" />
-                                                        <p className="mt-2 text-sm text-muted-foreground">Cliquez ou glissez-déposez une image</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
+        <div className={`container grid max-w-7xl gap-12 px-4 py-8 ${showForm ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
+            {showForm && (
+                <Card className="self-start">
+                    <CardHeader>
+                        <CardTitle className="font-headline">Soumettre une analyse</CardTitle>
+                        <CardDescription>Téléchargez une image médicale ou remplissez les informations cliniques.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Form {...form}>
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                                <FormField
+                                    control={form.control}
+                                    name="photo"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Image Médicale (Optionnel)</FormLabel>
+                                            <FormControl>
+                                                <div
+                                                    className="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted"
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                >
+                                                    <Input
+                                                        type="file"
+                                                        className="hidden"
+                                                        ref={fileInputRef}
+                                                        onChange={handleFileChange}
+                                                        accept="image/png, image/jpeg, image/webp"
+                                                    />
+                                                    {imagePreview ? (
+                                                        <Image src={imagePreview} alt="Aperçu de l'image" width={200} height={200} className="object-contain rounded-md" />
+                                                    ) : (
+                                                        <div className="text-center">
+                                                            <UploadCloud className="w-10 h-10 mx-auto text-muted-foreground" />
+                                                            <p className="mt-2 text-sm text-muted-foreground">Cliquez ou glissez-déposez une image</p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
 
-                            <h3 className="pt-4 text-lg font-semibold border-t font-headline">Données Cliniques (Optionnel)</h3>
-                            
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <FormField control={form.control} name="nom" render={({ field }) => (
-                                    <FormItem><FormLabel>Nom</FormLabel><FormControl><Input placeholder="Jean Dupont" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="age" render={({ field }) => (
-                                    <FormItem><FormLabel>Âge</FormLabel><FormControl><Input type="number" placeholder="46" {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="sex" render={({ field }) => (
-                                    <FormItem><FormLabel>Sexe</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner le sexe" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Homme">Homme</SelectItem><SelectItem value="Femme">Femme</SelectItem><SelectItem value="Autre">Autre</SelectItem></SelectContent></Select><FormMessage /></FormItem>
-                                )} />
-                                <FormField control={form.control} name="langue" render={({ field }) => (
-                                    <FormItem><FormLabel>Langue</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner la langue" /></SelectTrigger></FormControl><SelectContent><SelectItem value="fr">Français</SelectItem><SelectItem value="en">English</SelectItem><SelectItem value="es">Español</SelectItem><SelectItem value="pt">Português</SelectItem><SelectItem value="ar">العربية</SelectItem><SelectItem value="zh">中文</SelectItem></SelectContent></Select><FormMessage /></FormItem>
-                                )} />
-                            </div>
+                                <h3 className="pt-4 text-lg font-semibold border-t font-headline">Données Cliniques</h3>
+                                
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <FormField control={form.control} name="nom" render={({ field }) => (
+                                        <FormItem><FormLabel>Nom</FormLabel><FormControl><Input placeholder="Jean Dupont" {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="age" render={({ field }) => (
+                                        <FormItem><FormLabel>Âge</FormLabel><FormControl><Input type="number" placeholder="46" {...field} /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="sex" render={({ field }) => (
+                                        <FormItem><FormLabel>Sexe</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner le sexe" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Homme">Homme</SelectItem><SelectItem value="Femme">Femme</SelectItem><SelectItem value="Autre">Autre</SelectItem></SelectContent></Select><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="langue" render={({ field }) => (
+                                        <FormItem><FormLabel>Langue</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Sélectionner la langue" /></SelectTrigger></FormControl><SelectContent><SelectItem value="fr">Français</SelectItem><SelectItem value="en">English</SelectItem><SelectItem value="es">Español</SelectItem><SelectItem value="pt">Português</SelectItem><SelectItem value="ar">العربية</SelectItem><SelectItem value="zh">中文</SelectItem></SelectContent></Select><FormMessage /></FormItem>
+                                    )} />
+                                </div>
 
-                            <FormField control={form.control} name="symptoms" render={({ field }) => (
-                                <FormItem><FormLabel>Symptômes rapportés</FormLabel><FormControl><Textarea placeholder="ex: soif excessive, vision floue" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="familyHistory" render={({ field }) => (
-                                <FormItem><FormLabel>Antécédents familiaux</FormLabel><FormControl><Textarea placeholder="ex: diabète de type 2" {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
+                                <FormField control={form.control} name="symptoms" render={({ field }) => (
+                                    <FormItem><FormLabel>Symptômes rapportés</FormLabel><FormControl><Textarea placeholder="ex: soif excessive, vision floue" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="familyHistory" render={({ field }) => (
+                                    <FormItem><FormLabel>Antécédents familiaux</FormLabel><FormControl><Textarea placeholder="ex: diabète de type 2" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
 
-                            <Button type="submit" className="w-full" disabled={isLoading}>
-                                {isLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Analyse en cours...</> : "Lancer l'analyse"}
-                            </Button>
-                        </form>
-                    </Form>
-                </CardContent>
-            </Card>
+                                <Button type="submit" className="w-full" disabled={isLoading}>
+                                    {isLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Analyse en cours...</> : "Lancer l'analyse"}
+                                </Button>
+                            </form>
+                        </Form>
+                    </CardContent>
+                </Card>
+            )}
 
-            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-muted/50">
+            <div className={`flex flex-col items-center justify-center p-4 rounded-lg ${!showForm ? '' : 'bg-muted/50'}`}>
                 {isLoading ? (
                     <div className="flex flex-col items-center gap-4 text-center">
                         <Loader2 className="w-16 h-16 animate-spin text-primary" />
                         <h3 className="text-xl font-semibold font-headline">Analyse en cours...</h3>
-                        <p className="text-muted-foreground">Veuillez patienter pendant que notre IA analyse votre image.</p>
+                        <p className="text-muted-foreground">Veuillez patienter pendant que notre IA analyse vos informations.</p>
                     </div>
                 ) : analysisResult ? (
-                    <ResultsCard result={analysisResult} />
-                ) : (
-                    <div className="flex flex-col items-center gap-4 text-center">
-                        <FileHeart className="w-24 h-24 text-primary" />
-                        <h3 className="text-2xl font-semibold font-headline">Prêt pour votre analyse</h3>
-                        <p className="max-w-md text-muted-foreground">Les résultats de votre analyse d'image médicale apparaîtront ici. Remplissez le formulaire pour commencer.</p>
+                    <div className="w-full">
+                        <ResultsCard result={analysisResult} />
+                        <div className="flex justify-center mt-6">
+                           <Button onClick={handleNewAnalysis}>
+                                <RefreshCcw className="w-4 h-4 mr-2" />
+                                Nouvelle Analyse
+                           </Button>
+                        </div>
                     </div>
+                ) : (
+                     !showForm ? null : (
+                        <div className="flex flex-col items-center gap-4 text-center">
+                            <FileHeart className="w-24 h-24 text-primary" />
+                            <h3 className="text-2xl font-semibold font-headline">Prêt pour votre analyse</h3>
+                            <p className="max-w-md text-muted-foreground">Les résultats de votre analyse médicale apparaîtront ici. Remplissez le formulaire pour commencer.</p>
+                        </div>
+                    )
                 )}
             </div>
         </div>

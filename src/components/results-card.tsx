@@ -3,13 +3,12 @@
 
 import { useState } from 'react';
 import type { AnalyzeMedicalImageOutput } from '@/ai/flows/analyze-medical-image';
-import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { FileText, Lightbulb, Stethoscope, ShieldAlert, Image as ImageIcon, Volume2, Loader2, Microscope, FlaskConical, Pill } from 'lucide-react';
+import { FileText, Stethoscope, ShieldAlert, Volume2, Loader2, Microscope, FlaskConical, Pill } from 'lucide-react';
 import { getTextToSpeech } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 
@@ -55,13 +54,16 @@ export function ResultsCard({ result }: ResultsCardProps) {
         setIsAudioLoading(true);
         setAudioUrl(null);
         try {
-            const textToRead = `
-                Observations de l'image: ${result.observations_image.map(o => `${o.description} à ${o.localisation}`).join('. ')}.
+            let textToRead = `
                 Corrélation avec les symptômes: ${result.correlation_symptomes_images}.
                 Hypothèses médicales: ${result.hypotheses_medicales.join(', ')}.
                 Examens complémentaires: ${result.examens_complementaires.join(', ')}.
                 Options thérapeutiques: ${result.options_therapeutiques.join(', ')}.
             `;
+            if (result.observations_image && result.observations_image.length > 0) {
+                 textToRead = `Observations de l'image: ${result.observations_image.map(o => `${o.description} à ${o.localisation}`).join('. ')}. ` + textToRead;
+            }
+
             const audioResult = await getTextToSpeech(textToRead);
             setAudioUrl(audioResult.media);
         } catch (error) {
@@ -77,11 +79,11 @@ export function ResultsCard({ result }: ResultsCardProps) {
     };
 
     return (
-        <Card className="w-full max-w-2xl animate-in fade-in-50">
+        <Card className="w-full max-w-2xl mx-auto animate-in fade-in-50">
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
                     <CardTitle className="font-headline">Résultats de l'Analyse</CardTitle>
-                    <CardDescription>Analyse pour: {result.nom}, {result.age} ans</CardDescription>
+                    <CardDescription>Analyse pour: {result.nom || 'N/A'}, {result.age || 'N/A'} ans</CardDescription>
                 </div>
                  <Button onClick={handleReadAloud} disabled={isAudioLoading} size="sm" variant="outline">
                     {isAudioLoading ? (
@@ -103,9 +105,9 @@ export function ResultsCard({ result }: ResultsCardProps) {
                     </div>
                 )}
 
-                <Section icon={Microscope} title="Observations sur l'image">
+                <Section icon={Microscope} title="Observations sur l'image" hidden={!result.observations_image || result.observations_image.length === 0}>
                     <ul className="space-y-2">
-                        {result.observations_image.map((obs, index) => (
+                        {result.observations_image?.map((obs, index) => (
                            <li key={index} className="p-3 rounded-md bg-muted/50">
                                 <p className="font-semibold">{obs.description}</p>
                                 <p className="text-xs">Localisation: {obs.localisation}</p>
@@ -116,10 +118,11 @@ export function ResultsCard({ result }: ResultsCardProps) {
                         ))}
                     </ul>
                 </Section>
+                
+                {(result.observations_image && result.observations_image.length > 0) && <Separator />}
 
-                <Separator />
 
-                <Section icon={Stethoscope} title="Corrélation symptômes & image">
+                <Section icon={Stethoscope} title="Corrélation symptômes & données">
                     <p>{result.correlation_symptomes_images}</p>
                 </Section>
                 

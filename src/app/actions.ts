@@ -9,7 +9,7 @@ import {z} from 'zod';
 const cleanData = (data: any) => {
     const cleaned: any = {};
     for (const key in data) {
-        if (data[key] !== '' && data[key] !== null && data[key] !== undefined && !(typeof data[key] === 'number' && isNaN(data[key]))) {
+        if (data[key] !== '' && data[key] !== null && data[key] !== undefined && !(typeof data[key] === 'number' && isNaN(data[key])) && !(data[key] instanceof File && data[key].size === 0) ) {
             cleaned[key] = data[key];
         }
     }
@@ -17,7 +17,7 @@ const cleanData = (data: any) => {
 }
 
 const AnalyzeMedicalImageInputSchema = z.object({
-  photoDataUri: z.string(),
+  photoDataUri: z.string().optional(),
   nom: z.string().optional(),
   age: z.number().optional(),
   sex: z.string().optional(),
@@ -38,13 +38,16 @@ export async function getAnalysis(data: AnalyzeMedicalImageInput): Promise<Analy
     result.horodatage = horodatage;
 
     if (validatedData.audio_output && !result.reponse_audio_url) {
-        const textToRead = `
-            Observations de l'image: ${result.observations_image.map(o => `${o.description} à ${o.localisation}`).join('. ')}.
+        let textToRead = `
             Corrélation avec les symptômes: ${result.correlation_symptomes_images}.
             Hypothèses médicales: ${result.hypotheses_medicales.join(', ')}.
             Examens complémentaires: ${result.examens_complementaires.join(', ')}.
             Options thérapeutiques: ${result.options_therapeutiques.join(', ')}.
         `;
+        if (result.observations_image && result.observations_image.length > 0) {
+            textToRead = `Observations de l'image: ${result.observations_image.map(o => `${o.description} à ${o.localisation}`).join('. ')}. ` + textToRead;
+        }
+
         const audioResult = await textToSpeech(textToRead);
         result.reponse_audio_url = audioResult.media;
     }

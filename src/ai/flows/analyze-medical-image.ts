@@ -14,7 +14,7 @@ import {z} from 'genkit';
 
 const AnalyzeMedicalImageInputSchema = z.object({
   photoDataUri: z
-    .string()
+    .string().optional()
     .describe(
       "A medical image (X-ray, fundus image, MRI, dermatological photo, etc.), as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
@@ -41,7 +41,7 @@ const AnalyzeMedicalImageOutputSchema = z.object({
         description: z.string(),
         localisation: z.string(),
         niveau_confiance: z.string().describe("Confidence level as a percentage."),
-    })).describe("Image observations."),
+    })).optional().describe("Image observations. Only include if an image was provided."),
     correlation_symptomes_images: z.string().describe("Correlation between symptoms and image observations."),
     hypotheses_medicales: z.array(z.string()).describe("List of medical hypotheses with ICD-10 codes."),
     examens_complementaires: z.array(z.string()).describe("Recommended complementary exams."),
@@ -62,8 +62,8 @@ const analyzeMedicalImagePrompt = ai.definePrompt({
   output: {schema: AnalyzeMedicalImageOutputSchema.omit({ patient_id: true, horodatage: true, image_url: true, reponse_audio_url: true })},
   prompt: `Tu es un assistant médical intelligent, multimodal et multilingue.
 Rôle :
-- Tu aides les professionnels de santé à analyser les images médicales (radiographies, IRM, photos dermatologiques).
-- Tu interprètes les symptômes décrits et les croises avec les observations visuelles.
+- Tu aides les professionnels de santé à analyser les informations médicales.
+- Tu interprètes les symptômes décrits et, si une image est fournie, tu les croises avec les observations visuelles.
 - Tu fournis uniquement un avis médical préliminaire, jamais un diagnostic définitif ni une prescription sans validation médicale.
 
 Instructions générales :
@@ -78,11 +78,11 @@ Données d'entrée:
 - Langue: {{langue}}
 - Symptômes rapportés : {{symptoms}}
 - Antécédents familiaux : {{familyHistory}}
-- Image: {{media url=photoDataUri}}
+{{#if photoDataUri}}- Image: {{media url=photoDataUri}}{{/if}}
 
 Analyse demandée :
-1.  **Observations sur l'image**: Décris les anomalies visibles (description, localisation, confiance).
-2.  **Corrélation**: Fais le lien entre les symptômes et les observations de l'image.
+1.  **Observations sur l'image**: Si une image est fournie, décris les anomalies visibles (description, localisation, confiance). Sinon, ignore cette section.
+2.  **Corrélation**: Fais le lien entre les symptômes, les antécédents, et (le cas échéant) les observations de l'image.
 3.  **Hypothèses**: Liste les diagnostics différentiels (avec codes CIM-10).
 4.  **Examens**: Propose des examens complémentaires.
 5.  **Thérapies**: Suggère des options thérapeutiques (nom DCI).
@@ -90,7 +90,7 @@ Analyse demandée :
 7.  **Avertissement**: Inclus toujours : "Ces informations sont fournies à titre indicatif et nécessitent validation par un médecin."
 
 Réponds dans la même langue que la demande. Sois clair, professionnel et rassurant.
-Si l'image est floue ou les données insuffisantes, demande plus d'informations avant de répondre.
+Si les données sont insuffisantes, demande plus d'informations avant de répondre.
 `,safetySettings: [
     {
       category: 'HARM_CATEGORY_HATE_SPEECH',
