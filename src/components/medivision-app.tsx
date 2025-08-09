@@ -124,11 +124,11 @@ export default function MediVisionApp() {
     const showForm = !isLoading && !analysisResult;
 
     return (
-        <div className={`container grid max-w-7xl gap-12 px-4 py-8 ${showForm ? 'md:grid-cols-2' : 'md:grid-cols-1'}`}>
-            {showForm && (
-                <Card className="self-start">
+        <div className="w-full max-w-4xl mx-auto">
+            {showForm ? (
+                 <Card>
                     <CardHeader>
-                        <CardTitle className="font-headline">Soumettre une analyse</CardTitle>
+                        <CardTitle>Nouvelle Analyse</CardTitle>
                         <CardDescription>Téléchargez une image médicale ou remplissez les informations cliniques.</CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -142,7 +142,7 @@ export default function MediVisionApp() {
                                             <FormLabel>Image Médicale (Optionnel)</FormLabel>
                                             <FormControl>
                                                 <div
-                                                    className="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted"
+                                                    className="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed rounded-lg cursor-pointer bg-background hover:bg-muted"
                                                     onClick={() => fileInputRef.current?.click()}
                                                 >
                                                     <Input
@@ -167,7 +167,7 @@ export default function MediVisionApp() {
                                     )}
                                 />
 
-                                <h3 className="pt-4 text-lg font-semibold border-t font-headline">Données Cliniques</h3>
+                                <h3 className="pt-4 text-lg font-semibold border-t">Données Cliniques</h3>
                                 
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <FormField control={form.control} name="nom" render={({ field }) => (
@@ -191,42 +191,30 @@ export default function MediVisionApp() {
                                     <FormItem><FormLabel>Antécédents familiaux</FormLabel><FormControl><Textarea placeholder="ex: diabète de type 2" {...field} /></FormControl><FormMessage /></FormItem>
                                 )} />
 
-                                <Button type="submit" className="w-full" disabled={isLoading}>
+                                <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
                                     {isLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Analyse en cours...</> : "Lancer l'analyse"}
                                 </Button>
                             </form>
                         </Form>
                     </CardContent>
                 </Card>
-            )}
-
-            <div className={`flex flex-col items-center justify-center p-4 rounded-lg ${!showForm ? '' : 'bg-muted/50'}`}>
-                {isLoading ? (
-                    <div className="flex flex-col items-center gap-4 text-center">
-                        <Loader2 className="w-16 h-16 animate-spin text-primary" />
-                        <h3 className="text-xl font-semibold font-headline">Analyse en cours...</h3>
-                        <p className="text-muted-foreground">Veuillez patienter pendant que notre IA analyse vos informations.</p>
+            ) : isLoading ? (
+                <div className="flex flex-col items-center gap-4 text-center">
+                    <Loader2 className="w-16 h-16 animate-spin text-primary" />
+                    <h3 className="text-2xl font-semibold">Analyse en cours...</h3>
+                    <p className="text-muted-foreground">Veuillez patienter pendant que notre IA analyse vos informations.</p>
+                </div>
+            ) : analysisResult ? (
+                <div className="w-full">
+                    <div className="flex justify-end mb-6">
+                        <Button onClick={handleNewAnalysis} variant="outline">
+                            <RefreshCcw className="w-4 h-4 mr-2" />
+                            Nouvelle Analyse
+                        </Button>
                     </div>
-                ) : analysisResult ? (
-                    <div className="w-full">
-                        <ResultsCard result={analysisResult} />
-                        <div className="flex justify-center mt-6">
-                           <Button onClick={handleNewAnalysis}>
-                                <RefreshCcw className="w-4 h-4 mr-2" />
-                                Nouvelle Analyse
-                           </Button>
-                        </div>
-                    </div>
-                ) : (
-                     !showForm ? null : (
-                        <div className="flex flex-col items-center gap-4 text-center">
-                            <FileHeart className="w-24 h-24 text-primary" />
-                            <h3 className="text-2xl font-semibold font-headline">Prêt pour votre analyse</h3>
-                            <p className="max-w-md text-muted-foreground">Les résultats de votre analyse médicale apparaîtront ici. Remplissez le formulaire pour commencer.</p>
-                        </div>
-                    )
-                )}
-            </div>
+                    <ResultsCard result={analysisResult} />
+                </div>
+            ) : null}
         </div>
     );
 }

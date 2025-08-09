@@ -1,27 +1,64 @@
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+} from '@/components/ui/sidebar';
 import MediVisionApp from '@/components/medivision-app';
-import { Stethoscope } from 'lucide-react';
+import { Activity, Settings, Stethoscope, User } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <header className="sticky top-0 z-10 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex items-center h-16 gap-2">
-          <Stethoscope className="w-8 h-8 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight font-headline text-foreground">
-            MediVision AI
-          </h1>
-        </div>
-      </header>
-      <main className="flex-1">
-        <MediVisionApp />
-      </main>
-      <footer className="py-6 md:px-8 md:py-0">
-        <div className="container flex flex-col items-center justify-center gap-4 md:h-24 md:flex-row">
-            <p className="text-sm leading-loose text-center text-muted-foreground">
-                Built with Next.js and Firebase Genkit.
-            </p>
-        </div>
-      </footer>
-    </div>
+    <SidebarProvider>
+      <Sidebar side="left" collapsible="icon">
+        <SidebarHeader>
+          <div className="flex items-center gap-2 py-2">
+            <Button variant="ghost" size="icon" className="shrink-0">
+              <Stethoscope className="text-primary size-5" />
+            </Button>
+            <span className="text-lg font-semibold tracking-tight">MediVision</span>
+          </div>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Analysis" isActive>
+                <Activity />
+                <span>Analyse</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <header className="sticky top-0 z-10 flex items-center justify-between h-16 px-4 border-b bg-background sm:px-8">
+            <div className="flex items-center gap-4">
+                 <SidebarTrigger className="md:hidden" />
+                 <h1 className="text-xl font-semibold tracking-tight">Analyse Médicale</h1>
+            </div>
+            <div className="flex items-center gap-2">
+                 <Button variant="outline" size="icon">
+                    <Settings className="size-4" />
+                    <span className="sr-only">Settings</span>
+                 </Button>
+                  <Button variant="outline" size="icon">
+                    <User className="size-4" />
+                     <span className="sr-only">Profile</span>
+                  </Button>
+            </div>
+        </header>
+        <main className="p-4 sm:p-8">
+           <MediVisionApp />
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

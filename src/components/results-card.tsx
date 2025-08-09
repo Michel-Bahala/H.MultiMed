@@ -27,12 +27,12 @@ const getConfidenceVariant = (confidence: string): "default" | "secondary" | "de
 const Section: React.FC<{ icon: React.ElementType, title: string, children: React.ReactNode, hidden?: boolean }> = ({ icon: Icon, title, children, hidden }) => {
     if (hidden) return null;
     return (
-        <div className="flex items-start gap-4">
-            <Icon className="flex-shrink-0 w-5 h-5 mt-1 text-primary" />
-            <div className="flex-1">
-                <h3 className="font-semibold text-md">{title}</h3>
-                <div className="mt-1 text-sm text-muted-foreground">{children}</div>
-            </div>
+        <div className="grid gap-3">
+             <h3 className="flex items-center gap-2 text-lg font-semibold">
+                <Icon className="flex-shrink-0 w-5 h-5 text-primary" />
+                <span>{title}</span>
+            </h3>
+            <div className="text-sm text-muted-foreground">{children}</div>
         </div>
     );
 };
@@ -79,11 +79,11 @@ export function ResultsCard({ result }: ResultsCardProps) {
     };
 
     return (
-        <Card className="w-full max-w-2xl mx-auto animate-in fade-in-50">
+        <Card className="w-full animate-in fade-in-50">
             <CardHeader className="flex flex-row items-start justify-between">
                 <div>
-                    <CardTitle className="font-headline">Résultats de l'Analyse</CardTitle>
-                    <CardDescription>Analyse pour: {result.nom || 'N/A'}, {result.age || 'N/A'} ans</CardDescription>
+                    <CardTitle>Rapport d'Analyse</CardTitle>
+                    <CardDescription>Patient: {result.nom || 'N/A'}, {result.age || 'N/A'} ans</CardDescription>
                 </div>
                  <Button onClick={handleReadAloud} disabled={isAudioLoading} size="sm" variant="outline">
                     {isAudioLoading ? (
@@ -94,7 +94,7 @@ export function ResultsCard({ result }: ResultsCardProps) {
                     Lire à haute voix
                 </Button>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-8">
 
                 {audioUrl && (
                     <div className="p-2 -my-2">
@@ -104,63 +104,63 @@ export function ResultsCard({ result }: ResultsCardProps) {
                         </audio>
                     </div>
                 )}
-
-                <Section icon={Microscope} title="Observations sur l'image" hidden={!result.observations_image || result.observations_image.length === 0}>
-                    <ul className="space-y-2">
-                        {result.observations_image?.map((obs, index) => (
-                           <li key={index} className="p-3 rounded-md bg-muted/50">
-                                <p className="font-semibold">{obs.description}</p>
-                                <p className="text-xs">Localisation: {obs.localisation}</p>
-                                <Badge variant={getConfidenceVariant(obs.niveau_confiance)} className="mt-1">
-                                    Confiance: {obs.niveau_confiance}
-                                </Badge>
-                           </li>
-                        ))}
-                    </ul>
-                </Section>
                 
-                {(result.observations_image && result.observations_image.length > 0) && <Separator />}
+                 <div className="space-y-6">
 
-
-                <Section icon={Stethoscope} title="Corrélation symptômes & données">
-                    <p>{result.correlation_symptomes_images}</p>
-                </Section>
+                    <Section icon={Microscope} title="Observations sur l'image" hidden={!result.observations_image || result.observations_image.length === 0}>
+                        <ul className="space-y-3">
+                            {result.observations_image?.map((obs, index) => (
+                               <li key={index} className="p-3 border rounded-md bg-background">
+                                    <div className="flex items-center justify-between">
+                                        <p className="font-medium">{obs.description}</p>
+                                        <Badge variant={getConfidenceVariant(obs.niveau_confiance)} className="ml-2 shrink-0">
+                                            {obs.niveau_confiance}
+                                        </Badge>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">Localisation: {obs.localisation}</p>
+                               </li>
+                            ))}
+                        </ul>
+                    </Section>
                 
-                <Separator />
-                
-                <Section icon={FileText} title="Hypothèses médicales (Diagnostics différentiels)">
-                    <ul className="pl-5 space-y-2 list-disc">
-                        {result.hypotheses_medicales.map((rec, index) => (
-                            <li key={index}>{rec}</li>
-                        ))}
-                    </ul>
-                </Section>
+                    <Section icon={Stethoscope} title="Corrélation symptômes & données">
+                        <p>{result.correlation_symptomes_images}</p>
+                    </Section>
+                                    
+                    <Section icon={FileText} title="Hypothèses médicales (Diagnostics différentiels)">
+                        <ul className="pl-5 space-y-1 list-disc">
+                            {result.hypotheses_medicales.map((rec, index) => (
+                                <li key={index}>{rec}</li>
+                            ))}
+                        </ul>
+                    </Section>
 
-                <Section icon={FlaskConical} title="Examens complémentaires suggérés">
-                    <ul className="pl-5 space-y-2 list-disc">
-                        {result.examens_complementaires.map((rec, index) => (
-                            <li key={index}>{rec}</li>
-                        ))}
-                    </ul>
-                </Section>
+                    <Section icon={FlaskConical} title="Examens complémentaires suggérés">
+                        <ul className="pl-5 space-y-1 list-disc">
+                            {result.examens_complementaires.map((rec, index) => (
+                                <li key={index}>{rec}</li>
+                            ))}
+                        </ul>
+                    </Section>
 
-                <Section icon={Pill} title="Options thérapeutiques possibles">
-                     <ul className="pl-5 space-y-2 list-disc">
-                        {result.options_therapeutiques.map((rec, index) => (
-                            <li key={index}>{rec}</li>
-                        ))}
-                    </ul>
-                </Section>
+                    <Section icon={Pill} title="Options thérapeutiques possibles">
+                         <ul className="pl-5 space-y-1 list-disc">
+                            {result.options_therapeutiques.map((rec, index) => (
+                                <li key={index}>{rec}</li>
+                            ))}
+                        </ul>
+                    </Section>
 
-                <Section icon={ShieldAlert} title="Contre-indications connues" hidden={!result.medicaments_contraindiques || result.medicaments_contraindiques.length === 0}>
-                    <ul className="pl-5 space-y-2 list-disc text-destructive">
-                        {result.medicaments_contraindiques?.map((rec, index) => (
-                            <li key={index}>{rec}</li>
-                        ))}
-                    </ul>
-                </Section>
-                
-                <Alert variant="destructive" className="mt-6">
+                    <Section icon={ShieldAlert} title="Contre-indications connues" hidden={!result.medicaments_contraindiques || result.medicaments_contraindiques.length === 0}>
+                        <ul className="pl-5 space-y-1 list-disc text-destructive">
+                            {result.medicaments_contraindiques?.map((rec, index) => (
+                                <li key={index}>{rec}</li>
+                            ))}
+                        </ul>
+                    </Section>
+                </div>
+
+                <Alert variant="destructive" className="mt-8">
                     <ShieldAlert className="w-4 h-4" />
                     <AlertTitle>Avertissement</AlertTitle>
                     <AlertDescription>
