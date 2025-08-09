@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -29,7 +30,7 @@ function Nav() {
               <Button variant="ghost" size="icon" className="shrink-0">
                 <Stethoscope className="text-primary size-5" />
               </Button>
-              <span className="text-lg font-semibold tracking-tight">MediVision</span>
+              <span className="text-lg font-semibold tracking-tight">H.MultiMed</span>
             </div>
           </SidebarHeader>
           <SidebarContent>

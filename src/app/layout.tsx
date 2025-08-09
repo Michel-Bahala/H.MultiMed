@@ -1,3 +1,4 @@
+
 import type {Metadata} from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
@@ -16,7 +17,7 @@ const fontHeadline = Space_Grotesk({
 
 
 export const metadata: Metadata = {
-  title: 'MediVision AI',
+  title: 'H.MultiMed AI',
   description: 'AI-powered medical image analysis',
 };
 
